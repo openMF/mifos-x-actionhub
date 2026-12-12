@@ -104,7 +104,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ "ubuntu-latest", "windows-latest", "macos-15" ]
+        # PR validation builds the desktop distributable on ubuntu only — it is the fastest and
+        # cheapest leg (~19 min vs ~33 min windows / ~42 min macOS) and catches the compile/packaging
+        # breaks a PR can introduce. The full 3-OS matrix still runs on push to the default branch and
+        # in the release flows, where OS-specific packaging (MSI / DMG / DEB) actually matters. This
+        # is a reusable (workflow_call) flow, so github.event_name is the CALLER's original event.
+        os: ${{ (github.event_name == 'pull_request') && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest","macos-15"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       # Windows' 260-char MAX_PATH breaks checkout of the deep, tracked
