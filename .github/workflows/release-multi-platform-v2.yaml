@@ -49,7 +49,7 @@ on:
       fastlane_cwd:         { required: false, type: string, default: '.',                    description: 'Working dir for fastlane (set to `deployment` when using deployment/-layout)' }
       pre_fastlane_script:  { required: false, type: string, default: '',                     description: 'Optional bash to run before each fastlane stage (pre-materialized mode)' }
       runner_pool_linux:    { required: false, type: string, default: '',    description: 'JSON-array runs-on for Linux/Android jobs. Pass `["self-hosted","macOS"]` for local Mac runner.' }
-      runner_pool_mac:      { required: false, type: string, default: '',         description: 'JSON-array runs-on for Apple jobs. Pass `["self-hosted","macOS"]` for local Mac runner.' }
+      runner_pool_mac:      { required: false, type: string, default: '',         description: 'JSON-array runs-on for Apple jobs. Empty → `["xcode-27"]` (the GA image shipping the iOS 27 SDK that ITMS-90725 requires after April 2027; macos-26 tops out at Xcode 26.x). Pass `["self-hosted","macOS"]` for a local Mac runner.' }
       # Additive flavor dimension — introduced @v1.0.47 (kmp-product-flavors epic, deploy-gha-product-flavors phase 4).
       # EMPTY flavor = current v1.0.46 baseline behavior (single-flavor prod / assembleRelease). Consumers that do not
       # pass `flavor:` are unaffected. Downstream publish-{android,apple}-kmp workflows must declare matching inputs
@@ -396,7 +396,7 @@ jobs:
     name: iOS Firebase
     if: ${{ inputs.ios_target == 'firebase+testflight' || inputs.ios_target == 'firebase' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.27
+    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
     with:
       platform:            ios
       package_name:        ${{ inputs.ios_package_name }}
@@ -406,7 +406,7 @@ jobs:
       mode:                ${{ inputs.fastlane_mode }}
       fastlane_cwd:        ${{ inputs.fastlane_cwd }}
       pre_fastlane_script: ${{ inputs.pre_fastlane_script }}
-      runner_pool:         ${{ inputs.runner_pool_mac || '["macos-15"]' }}
+      runner_pool:         ${{ inputs.runner_pool_mac || '["xcode-27"]' }}
     secrets:
       appstore_key_id:        ${{ secrets.appstore_key_id }}
       appstore_issuer_id:     ${{ secrets.appstore_issuer_id }}
@@ -424,7 +424,7 @@ jobs:
           || inputs.ios_target == 'beta'
           || inputs.ios_target == 'production' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.27
+    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
     with:
       platform:            ios
       package_name:        ${{ inputs.ios_package_name }}
@@ -434,7 +434,7 @@ jobs:
       mode:                ${{ inputs.fastlane_mode }}
       fastlane_cwd:        ${{ inputs.fastlane_cwd }}
       pre_fastlane_script: ${{ inputs.pre_fastlane_script }}
-      runner_pool:         ${{ inputs.runner_pool_mac || '["macos-15"]' }}
+      runner_pool:         ${{ inputs.runner_pool_mac || '["xcode-27"]' }}
       # TODO(phase-4-followup): therajanmaurya/mifos-x-actionhub-publish-apple-kmp release.yaml (iOS path)
       # must declare matching `flavor` + `build_type` inputs and thread them into the fastlane iOS lane
       # (scheme resolves to "{flavor}{BuildType}" e.g. `demoRelease`). Silently ignored downstream until it does.
@@ -453,7 +453,7 @@ jobs:
     name: macOS
     if: ${{ inputs.mac_target != 'skip' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.27
+    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
     with:
       platform:      mac
       package_name:  ${{ inputs.mac_package_name }}
@@ -467,7 +467,7 @@ jobs:
       # materialization (the standard-mode self-materialize wrote to the wrong CWD
       # → OpenSSL "invalid curve name" when load_api_key read a deployment-relative path).
       pre_fastlane_script: ${{ inputs.pre_fastlane_script }}
-      runner_pool:   ${{ inputs.runner_pool_mac || '["macos-15"]' }}
+      runner_pool:   ${{ inputs.runner_pool_mac || '["xcode-27"]' }}
       # TODO(phase-4-followup): therajanmaurya/mifos-x-actionhub-publish-apple-kmp release.yaml (mac path)
       # must declare matching `flavor` + `build_type` inputs and thread them into the fastlane mac lane.
       # Silently ignored downstream until it does — EMPTY-flavor callers still see identical v1.0.46 behavior.

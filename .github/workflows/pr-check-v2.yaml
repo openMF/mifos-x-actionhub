@@ -16,8 +16,8 @@ on:
       desktop_package_name: { required: false, type: string, default: 'cmp-desktop' }
       web_package_name:     { required: false, type: string, default: 'cmp-web' }
       java-version:         { required: false, type: string, default: '17' }
-      xcode_version:        { required: false, type: string, default: '26.5', description: 'Xcode to select for the iOS PR-check — a 26.x is required for the iOS 26 SDK symbols CMP 1.11 references. Pre-installed on macos-26; falls back to the runner default if absent.' }
-      macos_runner:         { required: false, type: string, default: '', description: 'Runner image for the iOS PR-check job. macos-26 (Tahoe) is GA + the macos-latest default since 2026-06 and ships Xcode 26.x pre-installed.' }
+      xcode_version:        { required: false, type: string, default: '27', description: 'Xcode to select for the iOS PR-check. Default 27 builds against the iOS 27 SDK, which Apple ITMS-90725 requires for App Store uploads after April 2027; the 27 SDK is a superset of the 26.x symbols CMP references. The Select step falls back to the runner default if the exact bundle is absent.' }
+      macos_runner:         { required: false, type: string, default: '', description: 'Runner image for the iOS PR-check job. Defaults to the xcode-27 image (macOS 27, Apple Silicon, GA 2026-10-15) — the only GA image that ships the iOS 27 SDK. macos-26 tops out at Xcode 26.x.' }
     outputs:
       android_pass:
         value: ${{ jobs.android.result == 'success' || jobs.android.result == 'skipped' }}
@@ -54,15 +54,17 @@ jobs:
   ios:
     if: ${{ contains(inputs.platforms, 'ios') }}
     name: PR Check · iOS
-    runs-on: ${{ inputs.macos_runner || 'macos-26' }}
+    runs-on: ${{ inputs.macos_runner || 'xcode-27' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: zulu, java-version: '${{ inputs.java-version }}' }
       - uses: gradle/actions/setup-gradle@v5
-      # macos-26 ships Xcode 26.x pre-installed, so SELECT it (instant) rather than
-      # maxim-lobanov/setup-xcode (which may download + is slow). Guarded: fall back to the runner
-      # default if the pinned app isn't present, so a future runner-image reshuffle can't hard-fail.
+      # The xcode-27 image ships Xcode 27.x pre-installed (one major Xcode per image), so SELECT it
+      # (instant) rather than maxim-lobanov/setup-xcode (which may download + is slow). Guarded: fall
+      # back to the runner default (which IS Xcode 27 on this image) if the exact bundle isn't present,
+      # so a future runner-image reshuffle can't hard-fail. This builds the check against the iOS 27
+      # SDK, matching the release path so a PR can't pass on an older SDK than the App Store build.
       - name: Select Xcode ${{ inputs.xcode_version }}
         run: |
           APP="/Applications/Xcode_${{ inputs.xcode_version }}.app"
