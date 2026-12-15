@@ -70,13 +70,17 @@ jobs:
           xcodebuild -version
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: '3.3', bundler-cache: true }
-      # ~/.konan (Kotlin/Native toolchain + platform klibs) is the biggest cold-run cost of an iOS
-      # build; setup-gradle caches ~/.gradle but NOT this. Keyed on the version catalog.
+      # ~/.konan holds the Kotlin/Native toolchain + platform klibs AND ~/.konan/cache — the
+      # per-dependency COMPILE cache (on by default for iosSimulatorArm64 when building on a macOS
+      # host). That compile cache is the biggest cold-run saving on the iOS build, and setup-gradle
+      # caches ~/.gradle but NOT ~/.konan. Keyed on the version catalog AND gradle.properties so a
+      # change to the native compiler/cache config (jvmArgs, compiler daemon, cacheKind) busts the
+      # key and a fresh, correct ~/.konan/cache is saved rather than a stale one being restored.
       - name: Cache Kotlin/Native (~/.konan)
         uses: actions/cache@v5
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle.properties') }}
           restore-keys: konan-${{ runner.os }}-
       # Resolved SwiftPM clones (e.g. a native Firebase SDK graph) so xcodebuild's
       # -resolvePackageDependencies / -showBuildSettings don't re-clone the world every run.
