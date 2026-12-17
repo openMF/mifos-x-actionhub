@@ -144,5 +144,15 @@ jobs:
         with: { distribution: zulu, java-version: '${{ inputs.java-version }}' }
       # Was missing entirely — same cold-download / no-build-cache penalty as the desktop job above.
       - uses: gradle/actions/setup-gradle@v5
-      - name: Build Kotlin/JS distribution
-        run: ./gradlew ":${{ inputs.web_package_name }}:jsBrowserDistribution"
+      - name: Build Web distribution
+        run: |
+          # Build the fork's CONFIGURED web target (web-target.sh → compatibility|wasmJs|js) so CI
+          # validates the SAME artifact the deploy ships. Fall back to the legacy jsBrowserDistribution
+          # for consumers that don't ship the resolver — backward-compatible for every other repo.
+          if [ -x deployment/_shared/scripts/web-target.sh ]; then
+            TASK="$(bash deployment/_shared/scripts/web-target.sh task)"
+          else
+            TASK=":${{ inputs.web_package_name }}:jsBrowserDistribution"
+          fi
+          echo "web build task: $TASK"
+          ./gradlew "$TASK"
