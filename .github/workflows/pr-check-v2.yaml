@@ -78,8 +78,16 @@ jobs:
       # caches ~/.gradle but NOT ~/.konan. Keyed on the version catalog AND gradle.properties so a
       # change to the native compiler/cache config (jvmArgs, compiler daemon, cacheKind) busts the
       # key and a fresh, correct ~/.konan/cache is saved rather than a stale one being restored.
-      - name: Cache Kotlin/Native (~/.konan)
-        uses: actions/cache@v5
+      #
+      # SPLIT restore/save (not the combined actions/cache@v5): the combined action runs its SAVE in a
+      # post step that GitHub SKIPS when the job fails. So on a key MISS (e.g. a version-catalog bump),
+      # if any later gate in this job fails before that post step, the fresh ~/.konan/cache is never
+      # saved — and the next run cold-relinks the whole framework (~55 min) again, re-paid on EVERY
+      # failing iteration of a dependency-bump PR. The Save step below uses `if: always()` so the
+      # new-key cache is persisted even on failure (and is a no-op on an exact-key hit — nothing new).
+      - name: Restore Kotlin/Native (~/.konan)
+        id: konan-cache
+        uses: actions/cache/restore@v5
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle.properties') }}
@@ -103,6 +111,15 @@ jobs:
           FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: '120'
           FASTLANE_XCODEBUILD_SETTINGS_RETRIES: '5'
         run: bundle exec fastlane ios build_ios
+      # Persist ~/.konan under the EXACT key even when the build (or a later gate) failed — `if: always()`
+      # is why this is a separate save rather than the combined cache action, whose post-save GitHub skips
+      # on job failure. No-op on an exact-key hit (nothing new); runs only when the restore missed the key.
+      - name: Save Kotlin/Native (~/.konan)
+        if: always() && steps.konan-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle.properties') }}
 
   desktop:
     if: ${{ contains(inputs.platforms, 'desktop') }}
