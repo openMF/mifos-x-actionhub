@@ -96,6 +96,10 @@ Trace any proposed change here before touching code. These cases are the contrac
 
 ## 3. The canonical (streamlined) workflow set — Tier 2
 
+> **Exact inputs / secrets / Tier-3 pins per workflow:** [`docs/WORKFLOW_CONTRACTS.md`](docs/WORKFLOW_CONTRACTS.md)
+> (machine SoT [`docs/WORKFLOW_CONTRACTS.yaml`](docs/WORKFLOW_CONTRACTS.yaml), generated from the live
+> `workflow_call` blocks and CI-verified against them — it can't drift).
+
 As of the v2→stable streamline, the orchestrator exposes **one** set of reusable workflows, with
 **no `-v2` suffix** (the suffix was a migration artifact; these are now simply the stable workflows):
 

@@ -89,6 +89,31 @@ else
   echo "  (skipped — gh not available/authed; runs in CI)"
 fi
 
+echo "== R8: workflow contracts match the live workflows (no drift) =="
+if command -v ruby >/dev/null 2>&1; then
+  [ -f docs/WORKFLOW_CONTRACTS.yaml ] && ok "docs/WORKFLOW_CONTRACTS.yaml exists" || bad "WORKFLOW_CONTRACTS.yaml missing"
+  [ -f docs/WORKFLOW_CONTRACTS.md ]   && ok "docs/WORKFLOW_CONTRACTS.md exists"   || bad "WORKFLOW_CONTRACTS.md missing"
+  if ruby tests/extract-workflow-contracts.rb > /tmp/wc.regen 2>/tmp/wc.err; then
+    if diff -u docs/WORKFLOW_CONTRACTS.yaml /tmp/wc.regen > /tmp/wc.diff 2>&1; then
+      ok "WORKFLOW_CONTRACTS.yaml matches live workflow_call blocks"
+    else
+      bad "WORKFLOW_CONTRACTS.yaml DRIFTED (regenerate: ruby tests/extract-workflow-contracts.rb > docs/WORKFLOW_CONTRACTS.yaml)"
+      sed -n '1,20p' /tmp/wc.diff
+    fi
+  else
+    bad "extractor failed: $(cat /tmp/wc.err)"
+  fi
+  miss=0
+  for n in pr-check release-multi-platform release-android release-apple release-desktop release-web tag-weekly-release tag-monthly-release rollback deployment-status quality-gate security-scan release-notes-generate; do
+    hasf docs/WORKFLOW_CONTRACTS.md "\`$n\`" || { bad "WORKFLOW_CONTRACTS.md missing row for $n"; miss=1; }
+  done
+  [ $miss -eq 0 ] && ok "WORKFLOW_CONTRACTS.md covers all canonical workflows"
+  hasf docs/WORKFLOW_CONTRACTS.md "WORKFLOW_CONTRACTS.yaml" && ok "md references the yaml SoT" || bad "md missing yaml reference"
+  hasf "$DEV" "WORKFLOW_CONTRACTS" && ok "DEVELOPMENT.md links the contracts doc" || bad "DEVELOPMENT.md missing contracts link"
+else
+  echo "  (skipped — ruby not available; runs in CI)"
+fi
+
 echo
 echo "routing-contract: PASS=$PASS FAIL=$FAIL"
 [ $FAIL -eq 0 ]
