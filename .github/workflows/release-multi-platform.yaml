@@ -1,4 +1,4 @@
-# .github/workflows/release-multi-platform-v2.yaml
+# .github/workflows/release-multi-platform.yaml
 #
 # Centralized multi-platform release orchestrator. Consumer repos call this with
 # a single `workflow_call` + `secrets: inherit`. All defaults, version
@@ -326,7 +326,7 @@ jobs:
     # node, so pointing this job there ran nothing for Firebase. release-firebase.yaml has no rung
     # ladder (single Stage-0 Firebase deploy), hence no starting_rung / production_rollout. It
     # DOES declare flavor / build_type, so those are now genuinely consumed.
-    uses: therajanmaurya/mifos-x-actionhub-publish-android-kmp/.github/workflows/release-firebase.yaml@v2.0.32
+    uses: openMF/mifos-x-actionhub-publish-android-kmp/.github/workflows/release-firebase.yaml@v2.0.32
     with:
       android_package_name: ${{ inputs.android_package_name }}
       version_tag:          ${{ needs.version-resolve.outputs.version }}
@@ -338,7 +338,7 @@ jobs:
       flavor:               ${{ inputs.flavor }}
       build_type:           ${{ inputs.build_type }}
     # EXPLICIT secret map (NOT inherit). This chain is cross-ORG at every hop
-    # (therajanmaurya consumer → openMF orchestrator → therajanmaurya publish).
+    # (openMF consumer → openMF orchestrator → openMF publish).
     # `secrets: inherit` does NOT carry secrets across an organization boundary —
     # empirically all secrets arrived len=0 at this orchestrator under inherit
     # (mifos-x 2026-06-21). Explicit `${{ secrets.NAME }}` is the only reliable
@@ -363,7 +363,7 @@ jobs:
           || inputs.android_target == 'beta'
           || inputs.android_target == 'production' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-android-kmp/.github/workflows/release.yaml@v2.0.32
+    uses: openMF/mifos-x-actionhub-publish-android-kmp/.github/workflows/release.yaml@v2.0.32
     with:
       android_package_name: ${{ inputs.android_package_name }}
       version_tag:          ${{ needs.version-resolve.outputs.version }}
@@ -373,7 +373,7 @@ jobs:
       fastlane_cwd:         ${{ inputs.fastlane_cwd }}
       pre_fastlane_script:  ${{ inputs.pre_fastlane_script }}
       runner_pool:          ${{ inputs.runner_pool_linux || '["ubuntu-latest"]' }}
-      # TODO(phase-4-followup): therajanmaurya/mifos-x-actionhub-publish-android-kmp release.yaml (Play Store
+      # TODO(phase-4-followup): openMF/mifos-x-actionhub-publish-android-kmp release.yaml (Play Store
       # internal / beta / production ladder) must declare matching `flavor` + `build_type` inputs and thread them
       # into the `bundle exec fastlane android <lane>` invocation. Silently ignored downstream until it does.
       flavor:               ${{ inputs.flavor }}
@@ -396,7 +396,7 @@ jobs:
     name: iOS Firebase
     if: ${{ inputs.ios_target == 'firebase+testflight' || inputs.ios_target == 'firebase' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
+    uses: openMF/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
     with:
       platform:            ios
       package_name:        ${{ inputs.ios_package_name }}
@@ -424,7 +424,7 @@ jobs:
           || inputs.ios_target == 'beta'
           || inputs.ios_target == 'production' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
+    uses: openMF/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
     with:
       platform:            ios
       package_name:        ${{ inputs.ios_package_name }}
@@ -435,7 +435,7 @@ jobs:
       fastlane_cwd:        ${{ inputs.fastlane_cwd }}
       pre_fastlane_script: ${{ inputs.pre_fastlane_script }}
       runner_pool:         ${{ inputs.runner_pool_mac || '["xcode-27"]' }}
-      # TODO(phase-4-followup): therajanmaurya/mifos-x-actionhub-publish-apple-kmp release.yaml (iOS path)
+      # TODO(phase-4-followup): openMF/mifos-x-actionhub-publish-apple-kmp release.yaml (iOS path)
       # must declare matching `flavor` + `build_type` inputs and thread them into the fastlane iOS lane
       # (scheme resolves to "{flavor}{BuildType}" e.g. `demoRelease`). Silently ignored downstream until it does.
       flavor:              ${{ inputs.flavor }}
@@ -453,7 +453,7 @@ jobs:
     name: macOS
     if: ${{ inputs.mac_target != 'skip' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
+    uses: openMF/mifos-x-actionhub-publish-apple-kmp/.github/workflows/release.yaml@v2.0.28
     with:
       platform:      mac
       package_name:  ${{ inputs.mac_package_name }}
@@ -468,7 +468,7 @@ jobs:
       # → OpenSSL "invalid curve name" when load_api_key read a deployment-relative path).
       pre_fastlane_script: ${{ inputs.pre_fastlane_script }}
       runner_pool:   ${{ inputs.runner_pool_mac || '["xcode-27"]' }}
-      # TODO(phase-4-followup): therajanmaurya/mifos-x-actionhub-publish-apple-kmp release.yaml (mac path)
+      # TODO(phase-4-followup): openMF/mifos-x-actionhub-publish-apple-kmp release.yaml (mac path)
       # must declare matching `flavor` + `build_type` inputs and thread them into the fastlane mac lane.
       # Silently ignored downstream until it does — EMPTY-flavor callers still see identical v1.0.46 behavior.
       flavor:        ${{ inputs.flavor }}
@@ -490,7 +490,7 @@ jobs:
     name: Windows
     if: ${{ inputs.desktop_win_target != 'skip' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-desktop-kmp/.github/workflows/release.yaml@v3.0.2
+    uses: openMF/mifos-x-actionhub-publish-desktop-kmp/.github/workflows/release.yaml@v3.0.2
     with:
       target:               ${{ inputs.desktop_win_artifact }}
       desktop_package_name: ${{ inputs.desktop_package_name }}
@@ -517,7 +517,7 @@ jobs:
     name: Linux
     if: ${{ inputs.desktop_linux_target != 'skip' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-desktop-kmp/.github/workflows/release.yaml@v3.0.2
+    uses: openMF/mifos-x-actionhub-publish-desktop-kmp/.github/workflows/release.yaml@v3.0.2
     with:
       target:               linux-deb
       desktop_package_name: ${{ inputs.desktop_package_name }}
@@ -532,7 +532,7 @@ jobs:
     name: Web
     if: ${{ inputs.web_target != 'skip' }}
     needs: [version-resolve, validate-secrets]
-    uses: therajanmaurya/mifos-x-actionhub-publish-web-kmp/.github/workflows/release.yaml@v2.0.19
+    uses: openMF/mifos-x-actionhub-publish-web-kmp/.github/workflows/release.yaml@v2.0.19
     with:
       host:             ${{ inputs.web_host }}
       web_package_name: ${{ inputs.web_package_name }}

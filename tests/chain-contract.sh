@@ -5,8 +5,8 @@
 # — the Tier-2 orchestrator that pins all 4 Tier-3 publish-* repos.
 #
 # Verifies the CHAIN is sound:
-#   1. Static syntax — orchestrator's release-multi-platform-v2.yaml + all
-#      release-{android,apple,desktop,web}-v2.yaml files
+#   1. Static syntax — orchestrator's release-multi-platform.yaml + all
+#      release-{android,apple,desktop,web}.yaml files
 #   2. No dynamic uses regression (the bug class we fixed in 3 publish-* repos)
 #   3. Every publish-* pin resolves to a REAL remote tag (live gh api check)
 #   4. Caller→callee input contract: orchestrator's `with:` matches each
@@ -58,15 +58,15 @@ PUBLISH_REPOS=(
     "publish-web-kmp"
 )
 
-ORCH_RELEASE_FILE=".github/workflows/release-multi-platform-v2.yaml"
+ORCH_RELEASE_FILE=".github/workflows/release-multi-platform.yaml"
 
 # Workflow files the orchestrator itself owns
 ORCH_WORKFLOWS=(
-    "release-multi-platform-v2.yaml"
-    "release-android-v2.yaml"
-    "release-apple-v2.yaml"
-    "release-desktop-v2.yaml"
-    "release-web-v2.yaml"
+    "release-multi-platform.yaml"
+    "release-android.yaml"
+    "release-apple.yaml"
+    "release-desktop.yaml"
+    "release-web.yaml"
 )
 
 echo "════════════════════════════════════════════════════════════════════════════"
@@ -85,7 +85,7 @@ for WF in "${ORCH_WORKFLOWS[@]}"; do
     run_test "T0y: actionlint clean on $WF" \
         "actionlint .github/workflows/$WF"
 done
-run_test "T07: NO dynamic uses in release-multi-platform-v2.yaml" \
+run_test "T07: NO dynamic uses in release-multi-platform.yaml" \
     "! grep -nE '^[^#]*uses: .*\\\${{ (inputs|matrix)\\.' $ORCH_RELEASE_FILE"
 echo
 
@@ -96,7 +96,7 @@ for REPO in "${PUBLISH_REPOS[@]}"; do
     TAG=$(grep -oE "$REPO/.github/workflows/release.yaml@v[0-9.]+" "$ORCH_RELEASE_FILE" | head -1 | grep -oE "v[0-9.]+$")
     [ -z "$TAG" ] && { echo "  T1x: $REPO pin not found in orchestrator — SKIPPING" ; continue; }
     run_test "T1x: $REPO @ $TAG exists on remote (gh api)" \
-        "[ \"\$(gh api repos/therajanmaurya/mifos-x-actionhub-$REPO/git/refs/tags/$TAG --jq .ref 2>&1)\" = \"refs/tags/$TAG\" ]"
+        "[ \"\$(gh api repos/openMF/mifos-x-actionhub-$REPO/git/refs/tags/$TAG --jq .ref 2>&1)\" = \"refs/tags/$TAG\" ]"
 done
 echo
 
@@ -106,7 +106,7 @@ echo "── Tier 3: Caller→callee input schema ──"
 for REPO in "${PUBLISH_REPOS[@]}"; do
     TAG=$(grep -oE "$REPO/.github/workflows/release.yaml@v[0-9.]+" "$ORCH_RELEASE_FILE" | head -1 | grep -oE "v[0-9.]+$")
     [ -z "$TAG" ] && continue
-    gh api "repos/therajanmaurya/mifos-x-actionhub-$REPO/contents/.github/workflows/release.yaml?ref=$TAG" --jq '.content' 2>/dev/null | base64 -d > "/tmp/release-$REPO-$TAG.yaml" 2>/dev/null
+    gh api "repos/openMF/mifos-x-actionhub-$REPO/contents/.github/workflows/release.yaml?ref=$TAG" --jq '.content' 2>/dev/null | base64 -d > "/tmp/release-$REPO-$TAG.yaml" 2>/dev/null
 done
 # Each Android job against the workflow it ACTUALLY calls, at the pinned tag (release-firebase.yaml for
 # android-firebase since the firebase ∥ play split, release.yaml for android-promote).
