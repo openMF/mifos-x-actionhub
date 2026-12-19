@@ -51,6 +51,24 @@ Tier 3 — PUBLISH LADDERS (per-platform build/sign/upload)
 `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/workflows/cla-check.yml`.
 Never rewrite these as part of a pipeline change.
 
+### Where does my change go? (decision router — check this BEFORE editing)
+
+| Your change is about… | It belongs in… |
+|---|---|
+| How an **app** dispatches a release / PR-check (its inputs, `secrets: inherit`, which rung to reach) | the **consumer app** repo (Tier 1) — `.github/workflows/*.yml` wrapper |
+| Cross-platform **fan-out**, the rung ladder, `version_tag` logic, `workflow_dispatch` inputs, scheduled calendar tags, rollback, deployment-status | **this repo** (orchestrator, Tier 2) |
+| A platform's **build / sign / upload / store submission** logic, its runner image, Fastlane lanes, environments, target secrets | that platform's **`publish-<p>-kmp`** (Tier 3) |
+| Android Play/Firebase rungs | `publish-android-kmp` |
+| iOS **or** macOS build / sign / TestFlight / App Store / notarization | `publish-apple-kmp` |
+| Windows / Linux desktop packaging + signing (EXE/MSI/MSIX/DEB) | `publish-desktop-kmp` |
+| Web browser build, or a per-host deploy (gh-pages / cloudflare / netlify / vercel) | `publish-web-kmp` |
+| `LICENSE` / `CONTRIBUTING` / `CODE_OF_CONDUCT` / `SECURITY` / CLA | **nobody** — org governance, do not touch |
+
+**If the row points at a repo other than the one you're in: STOP. Go make the change there.**
+Never hand-patch the repo you happen to be in to cover for a change that belongs in another tier — that
+is the exact failure this SoT exists to prevent. When the change spans tiers, do them **bottom-up and
+tag in order** (§5).
+
 ---
 
 ## 3. The canonical (streamlined) workflow set — Tier 2
@@ -138,7 +156,49 @@ Every reference is an **immutable patch tag**. Never pin a floating `@v1`/`@v2`.
 
 ---
 
-## 8. For AI agents (Claude / Codex / Cursor / others)
+## 8. Tier-3 publish ladders — per-repo reference
+
+Each publish ladder is a standalone repo of **composite sub-actions** (one dir per `action.yaml`) plus
+three **reusable workflows**: `release.yaml` (the ladder the orchestrator calls), `pr-check.yaml`
+(validates the repo's own actions on every PR), and `tag.yaml` (cuts the repo's release tag).
+
+**Every ladder's `pr-check.yaml` runs the same four jobs:**
+`actionlint` (lint all workflows), `validate-sub-actions` (every `action.yaml` parses + declares its
+inputs), `validate-shared` / `validate-shared-scripts` (the `_shared/scripts/*` are present +
+`bash -n` clean), and `workflow-tests` (runs `tests/workflow-tests.sh`). A change to any sub-action
+or shared script must keep these green.
+
+### `publish-android-kmp` — Android (Play ladder) · orchestrator pins `@v2.0.32`
+https://github.com/openMF/mifos-x-actionhub-publish-android-kmp
+- **Workflows:** `release.yaml` (Release · Android — Play ladder), `release-firebase.yaml` (Stage 0 Firebase, out-of-band), `pr-check.yaml`, `tag.yaml`.
+- **Sub-actions (rung order):** `build` (APK + AAB) → `firebase-distribution` (Stage 0, dev/QA) → `play-store-internal` (Stage 1) → `promote-to-closed` (Stage 1b, closed/alpha) → `promote-to-beta` (Stage 2) → `promote-to-production` (Stage 3, staged rollout).
+- Orchestrator calls both `release.yaml@v2.0.32` (Play ladder) and `release-firebase.yaml@v2.0.32` (Firebase leg).
+
+### `publish-apple-kmp` — Apple: iOS + macOS · orchestrator pins `@v2.0.28`
+https://github.com/openMF/mifos-x-actionhub-publish-apple-kmp
+- **Why one repo for both:** iOS and macOS share the App Store Connect API key, Fastlane Match, notarytool and `pilot`/`deliver` — co-located to share that infra.
+- **Workflows:** `release.yaml` (Release · Apple ladder), `pr-check.yaml`, `tag.yaml`.
+- **iOS sub-actions:** `ios-build` → `ios-testflight-internal` (Stage 1) → `ios-promote-to-testflight-external` (Stage 2) → `ios-app-store` (Stage 3, full rebuild) / `ios-promote-to-app-store` (Stage 3, no rebuild).
+- **macOS sub-actions:** `mac-build` → `mac-testflight-internal` (MAS Stage 1) → `mac-promote-to-testflight-external` (MAS Stage 2) → `mac-app-store` / `mac-promote-to-app-store` (MAS Stage 3); plus `mac-dmg-notarized` (Developer ID + notarytool, direct distribution) / `mac-dmg-unsigned` (dev only) and `macos-signing` (Fastlane Match helper).
+- The orchestrator calls `release.yaml@v2.0.28` for the iOS, mac-App-Store and mac paths.
+
+### `publish-desktop-kmp` — Desktop: Windows + Linux · orchestrator pins `@v3.0.2`
+https://github.com/openMF/mifos-x-actionhub-publish-desktop-kmp
+- **Scope:** Windows + Linux only; macOS desktop lives in the Apple repo (shared Apple infra).
+- **Workflows:** `release.yaml` (Release · Desktop — Win/Linux ladder), `pr-check.yaml`, `tag.yaml`.
+- **Sub-actions:** `build` (Compose Desktop, Win+Linux matrix) → `windows-exe` (unsigned EXE → GH Release) · `windows-msi-signed` (MSI + Azure Trusted Signing) · `windows-microsoft-store` (MSIX + Partner Center submission) · `linux-deb` (DEB → GH Release).
+
+### `publish-web-kmp` — Web (Kotlin/JS + Wasm) · orchestrator pins `@v2.0.19`
+https://github.com/openMF/mifos-x-actionhub-publish-web-kmp
+- **Workflows:** `release.yaml` (Release · Web ladder), `pr-check.yaml`, `tag.yaml`.
+- **Sub-actions:** `build` (browser distribution — JS or Wasm per the consumer's `web.target`) → per-host deploy: `gh-pages` (GitHub Pages, JS-only) · `cloudflare-pages` (full Wasm parity) · `netlify` · `vercel`.
+- Promotion per host is preview → staging → production (branch/env per host).
+
+> **Changing a ladder:** edit its `release.yaml` / `*/action.yaml` / `_shared` script → keep its
+> `pr-check.yaml` four jobs green → merge → **tag** (`vX.Y.Z`) → then bump the orchestrator pin
+> (§5, bottom-up). Never reach into a ladder from the orchestrator or a consumer.
+
+## 9. For AI agents (Claude / Codex / Cursor / others)
 
 `CLAUDE.md` and `AGENTS.md` in every repo of this constellation carry the **same three
 non-negotiables**, and both point here:

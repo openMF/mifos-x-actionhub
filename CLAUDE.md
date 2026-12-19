@@ -5,7 +5,7 @@
 > change procedure). `AGENTS.md` is the same contract for Codex/Cursor/other AI. If this file and
 > `DEVELOPMENT.md` disagree, `DEVELOPMENT.md` wins.
 >
-> **The three non-negotiables** (full text in `DEVELOPMENT.md` §8):
+> **The three non-negotiables** (full text in `DEVELOPMENT.md` §9):
 > 1. Read `DEVELOPMENT.md` first.
 > 2. Change in order — bottom-up (Tier 3 publish ladder → Tier 2 orchestrator → Tier 1 consumers),
 >    tagging at each step; never hand-patch a mid-tier; a Tier-2 rename/removal must sweep all seven
