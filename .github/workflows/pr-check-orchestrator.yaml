@@ -65,3 +65,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tests/chain-contract.sh
+
+  routing-contract:
+    name: Routing contract (SoT + spokes aligned)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      # Verifies DEVELOPMENT.md routing (§2 router + dry-run matrix) stays aligned with
+      # CLAUDE.md / AGENTS.md, covers every canonical workflow + publish repo, and that each
+      # child-repo spoke points back at the SoT. GH_TOKEN powers the cross-repo (R7) checks.
+      - name: Run tests/routing-contract.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tests/routing-contract.sh
