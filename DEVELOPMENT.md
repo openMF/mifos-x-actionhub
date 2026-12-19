@@ -57,7 +57,10 @@ Never rewrite these as part of a pipeline change.
 |---|---|
 | How an **app** dispatches a release / PR-check (its inputs, `secrets: inherit`, which rung to reach) | the **consumer app** repo (Tier 1) — `.github/workflows/*.yml` wrapper |
 | Cross-platform **fan-out**, the rung ladder, `version_tag` logic, `workflow_dispatch` inputs, scheduled calendar tags, rollback, deployment-status | **this repo** (orchestrator, Tier 2) |
-| A platform's **build / sign / upload / store submission** logic, its runner image, Fastlane lanes, environments, target secrets | that platform's **`publish-<p>-kmp`** (Tier 3) |
+| A **platform job inside the reusable `pr-check.yaml`** — what runs on a *consumer's* PR (e.g. the iOS konan cache, Xcode select, per-platform caching/build wiring) | **this repo** (orchestrator, Tier 2) — `pr-check.yaml` |
+| A **publish ladder's OWN `pr-check.yaml`** — validates *that repo's* composite actions (`actionlint` / `validate-sub-actions` / `workflow-tests`) | that platform's **`publish-<p>-kmp`** (Tier 3) |
+| The **Fastlane lane** a PR-check / release job *invokes* (e.g. `fastlane ios build_ios`) | the **consumer app** (Tier 1) — its `fastlane/` |
+| A platform's **build / sign / upload / store submission** logic, its runner image, Fastlane lanes it *defines*, environments, target secrets | that platform's **`publish-<p>-kmp`** (Tier 3) |
 | Android Play/Firebase rungs | `publish-android-kmp` |
 | iOS **or** macOS build / sign / TestFlight / App Store / notarization | `publish-apple-kmp` |
 | Windows / Linux desktop packaging + signing (EXE/MSI/MSIX/DEB) | `publish-desktop-kmp` |
@@ -68,6 +71,26 @@ Never rewrite these as part of a pipeline change.
 Never hand-patch the repo you happen to be in to cover for a change that belongs in another tier — that
 is the exact failure this SoT exists to prevent. When the change spans tiers, do them **bottom-up and
 tag in order** (§5).
+
+### Dry-run routing matrix (worked examples)
+
+Trace any proposed change here before touching code. These cases are the contract that
+`tests/routing-contract.sh` checks, so keep them in sync when the topology changes.
+
+| Proposed change | Routes to | Tier | Tag after merge? |
+|---|---|---|---|
+| Speed up / fix the **iOS PR-check** (konan cache, Xcode select, caching) | `mifos-x-actionhub` · `pr-check.yaml` | 2 | orchestrator `v1.0.X` |
+| Change the default rung / add a `workflow_dispatch` input / `version_tag` logic | `mifos-x-actionhub` · `release-multi-platform.yaml` | 2 | orchestrator `v1.0.X` |
+| Add/adjust a **scheduled calendar tag**, rollback, or deployment-status behavior | `mifos-x-actionhub` · `tag-*-release.yaml` / `rollback.yaml` / `deployment-status.yaml` | 2 | orchestrator `v1.0.X` |
+| Add a **Play Store** promotion rung / change Firebase distribution | `mifos-x-actionhub-publish-android-kmp` | 3 | `v2.0.X` |
+| Fix iOS/macOS **code-signing, notarization, TestFlight/App Store** upload | `mifos-x-actionhub-publish-apple-kmp` | 3 | `v2.0.X` |
+| Add **Windows MSIX / MSI signing** or a Linux package | `mifos-x-actionhub-publish-desktop-kmp` | 3 | `v3.0.X` |
+| Add a **web host** (e.g. Vercel) or change the browser build | `mifos-x-actionhub-publish-web-kmp` | 3 | `v2.0.X` |
+| Bump the **Xcode / runner image** for a platform's builds | that platform's `publish-<p>-kmp` | 3 | `vX.Y.Z` |
+| Add actionlint / a check to **a publish repo's own CI** | that `publish-<p>-kmp` · `pr-check.yaml` | 3 | `vX.Y.Z` |
+| Change the **`fastlane ios build_ios` lane** itself | the consumer app · `fastlane/` | 1 | pins only |
+| Change **which platforms** an app validates/releases, or its dispatch inputs | the consumer app · `.github/workflows/*.yml` | 1 | pins only |
+| Edit `LICENSE` / `CONTRIBUTING` / `CODE_OF_CONDUCT` / `SECURITY` / CLA | nobody — org governance | — | do not touch |
 
 ---
 
