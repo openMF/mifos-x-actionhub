@@ -1,4 +1,4 @@
-# .github/workflows/security-scan-v2.yaml
+# .github/workflows/security-scan.yaml
 #
 # Security gate — SBOM + dependency vulnerability scan + secret leak detection.
 # Runs on every PR + nightly cron (consumer triggers).

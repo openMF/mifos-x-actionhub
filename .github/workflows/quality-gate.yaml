@@ -1,4 +1,4 @@
-# .github/workflows/quality-gate-v2.yaml
+# .github/workflows/quality-gate.yaml
 #
 # Combined quality suite: coverage + Spotless + Detekt + Dependency Guard + SBOM.
 # Expanded from v1's test-coverage.yaml (which was Kover-only).
@@ -23,7 +23,7 @@ on:
 # "runs in bunches, grabs many runners" report). Scoped per caller repo+ref so unrelated callers on
 # the same branch name never cancel each other.
 concurrency:
-  group: quality-gate-v2-${{ github.repository }}-${{ github.ref }}
+  group: quality-gate-${{ github.repository }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
