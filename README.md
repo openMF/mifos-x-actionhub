@@ -14,37 +14,47 @@
 
 ---
 
-## 🆕 v2 surface (since v1.0.17)
+## The reusable workflow set
 
-The **`*-v2.yaml`** workflows (flattened from the old `v2/` subdir) are a redesigned, opt-in surface. v2 is a **3-tier repository chain** — the orchestrator here fans out to dedicated per-platform repos:
+> **Developer source of truth: [`DEVELOPMENT.md`](DEVELOPMENT.md)** — the topology, who owns what,
+> the **"where does my change go?" router**, and the ordered change procedure. `CLAUDE.md` /
+> `AGENTS.md` point AI agents at it. Read it before changing anything here or in a child repo.
+
+These reusable workflows form a **3-tier repository chain** — this orchestrator fans out to dedicated
+per-platform publish ladders, all under `openMF`:
 
 ```
-Consumer (kmp-project-template + forks)              Tier 1 — thin wrapper (release-multi-platform.yml)
-    └─ uses openMF/mifos-x-actionhub/.github/workflows/*-v2.yaml@v1.0.X →
-openMF/mifos-x-actionhub  (THIS REPO)                Tier 2 — orchestrator (*-v2.yaml)
+Consumer (kmp-project-template + forks)        Tier 1 — thin wrapper
+    └─ uses openMF/mifos-x-actionhub/.github/workflows/<name>.yaml@v1.0.X →
+openMF/mifos-x-actionhub  (THIS REPO)          Tier 2 — orchestrator
     └─ uses openMF/mifos-x-actionhub-publish-*-kmp@v2.0.X →
-openMF/mifos-x-actionhub-publish-{android,           Tier 3 — per-platform build / sign / publish ladders
+openMF/mifos-x-actionhub-publish-{android,     Tier 3 — per-platform build / sign / publish ladders
                     apple,desktop,web}-kmp
 ```
 
-**Orchestrator workflows** (`.github/workflows/*-v2.yaml`):
+**Orchestrator workflows** (`.github/workflows/`):
 
-- **Uniform 3-stage promotion ladder** across Android / iOS / macOS / Desktop / Web (internal → beta → production) — `release-multi-platform-v2.yaml` + per-platform `release-{android,apple,desktop,web}-v2.yaml`
+- **Uniform promotion ladder** across Android / iOS / macOS / Desktop / Web (internal → beta → production) — `release-multi-platform.yaml` + per-platform `release-{android,apple,desktop,web}.yaml`
 - **Approval gates** via GHA `environment:` protection rules (consumer-configured)
 - **Supersede semantics** (`concurrency.cancel-in-progress: true`) — a new release cancels pending approvals
-- **Auto-tag + auto-release** — `tag-weekly-release-v2.yaml`, `tag-monthly-release-v2.yaml`
-- **NEW capabilities** absent in v1 — `rollback-v2.yaml`, `security-scan-v2.yaml`, `deployment-status-v2.yaml`, `release-notes-generate-v2.yaml`, `quality-gate-v2.yaml`, `pr-check-v2.yaml`
+- **Scheduled calendar tags** — `tag-weekly-release.yaml`, `tag-monthly-release.yaml`
+- **PR validation + ops** — `pr-check.yaml`, `rollback.yaml`, `security-scan.yaml`, `deployment-status.yaml`, `release-notes-generate.yaml`, `quality-gate.yaml`
 
-**Tier-3 per-platform repositories** — the actual build/sign/publish logic lives in dedicated repos, pinned per-workflow at `@v2.0.X`:
+**Tier-3 per-platform repositories** — the actual build/sign/publish logic, pinned per-workflow at `@v2.0.X` (desktop `@v3.0.X`):
 
 - [`mifos-x-actionhub-publish-android-kmp`](https://github.com/openMF/mifos-x-actionhub-publish-android-kmp)
 - [`mifos-x-actionhub-publish-apple-kmp`](https://github.com/openMF/mifos-x-actionhub-publish-apple-kmp) — iOS + macOS
 - [`mifos-x-actionhub-publish-desktop-kmp`](https://github.com/openMF/mifos-x-actionhub-publish-desktop-kmp)
 - [`mifos-x-actionhub-publish-web-kmp`](https://github.com/openMF/mifos-x-actionhub-publish-web-kmp)
 
-**v1 is unchanged.** Pinned consumers at `@v1.0.16` continue working without migration. Opt-in to v2 by referencing `.github/workflows/*-v2.yaml@v1.0.17+`.
+> **History (v1.0.83):** these workflows were once a `-v2` opt-in surface beside a separate v1 set.
+> As of **v1.0.83** the `-v2` suffix is dropped — they are now the **single canonical set** — and the
+> old v1 workflows were removed. Consumers pinned to old tags keep working; bump to `v1.0.83+` using
+> the un-suffixed names. ⚠️ **The detailed per-workflow reference sections further down document the
+> RETIRED v1 surface and are kept for historical reference only** — for the current set, see
+> `DEVELOPMENT.md`.
 
-📖 [`.github/V2_GUIDE.md`](./.github/V2_GUIDE.md) — canonical secret schema + v2 usage · [`CONTRIBUTING.md`](./CONTRIBUTING.md) — which repo owns which change · [`PLATFORM_REGISTRY.yaml`](./PLATFORM_REGISTRY.yaml) — the per-platform repo registry.
+📖 [`DEVELOPMENT.md`](DEVELOPMENT.md) — developer SoT + change router · [`.github/V2_GUIDE.md`](./.github/V2_GUIDE.md) — canonical secret schema · [`CONTRIBUTING.md`](./CONTRIBUTING.md) — which repo owns which change · [`PLATFORM_REGISTRY.yaml`](./PLATFORM_REGISTRY.yaml) — the per-platform repo registry.
 
 ---
 

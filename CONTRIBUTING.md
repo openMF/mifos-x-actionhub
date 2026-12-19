@@ -15,7 +15,7 @@ The mifos-x-actionhub ecosystem is a **3-tier reusable-workflow chain**:
                               ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │  TIER 2 — Orchestrator (this repo, openMF/mifos-x-actionhub)         │
-│  .github/workflows/release-multi-platform-v2.yaml                    │
+│  .github/workflows/release-multi-platform.yaml                    │
 │  → Fans out to per-platform workflows. Owns the multi-platform UX.   │
 └──────────────────────────────────────────────────────────────────────┘
                               │ uses: @v2.0.X
@@ -54,17 +54,17 @@ The mifos-x-actionhub ecosystem is a **3-tier reusable-workflow chain**:
 
 After landing the change: **tag a new patch** in the publish-* repo, then bump
 the `@vX.X.X` reference for that platform in this repo's
-`release-multi-platform-v2.yaml`.
+`release-multi-platform.yaml`.
 
 ### ✅ Edit THIS repo (orchestrator) when…
 
 | Change | File |
 |---|---|
-| Add a new platform (e.g. tvOS, embedded Linux) | `release-multi-platform-v2.yaml` + new publish-* repo |
-| Change the workflow_dispatch input schema (add/remove a rung dropdown) | `release-multi-platform-v2.yaml` |
-| Change how `version_tag` is auto-computed (YYYY.M.D logic) | `release-multi-platform-v2.yaml` (the `version-resolve` job) |
-| Change the default rung per platform (e.g. iOS default `firebase` → `internal`) | `release-multi-platform-v2.yaml` |
-| Add cross-platform validation (e.g. Android + iOS both need same version_tag) | `release-multi-platform-v2.yaml` |
+| Add a new platform (e.g. tvOS, embedded Linux) | `release-multi-platform.yaml` + new publish-* repo |
+| Change the workflow_dispatch input schema (add/remove a rung dropdown) | `release-multi-platform.yaml` |
+| Change how `version_tag` is auto-computed (YYYY.M.D logic) | `release-multi-platform.yaml` (the `version-resolve` job) |
+| Change the default rung per platform (e.g. iOS default `firebase` → `internal`) | `release-multi-platform.yaml` |
+| Add cross-platform validation (e.g. Android + iOS both need same version_tag) | `release-multi-platform.yaml` |
 | Update the global secret naming convention | `V2_GUIDE.md` + every publish-* repo's `validate-secrets` env list |
 | Bump composite-action versions used by publish-* (e.g. `actions/checkout@v4` → `@v5`) | the publish-* repo first, then bump ref here |
 | Change which job emits which `run-name` emoji | each publish-* repo's `run-name:` line |
@@ -112,11 +112,11 @@ This is what was done in `v2.0.5` of all 4 publish-* repos.
    - Add `needs: [validate-secrets]` to `stage-0-firebase`
    - Add `needs: [validate-secrets, stage-0-firebase]` to `stage-1-testflight-internal`
 2. PR → merge → tag `v2.0.5`
-3. **This repo** — edit `release-multi-platform-v2.yaml`: change every
+3. **This repo** — edit `release-multi-platform.yaml`: change every
    `publish-apple-kmp/.github/workflows/release.yaml@v2.0.0` to `@v2.0.5`
 4. PR → merge → tag `v1.0.22`
 5. **Consumer repo** — edit `release-multi-platform.yml`: change
-   `openMF/mifos-x-actionhub/.github/workflows/release-multi-platform-v2.yaml@v1.0.21`
+   `openMF/mifos-x-actionhub/.github/workflows/release-multi-platform.yaml@v1.0.21`
    to `@v1.0.22`
 6. PR → merge
 
@@ -124,7 +124,7 @@ This is what was done in `v2.0.5` of all 4 publish-* repos.
 
 This is what was done when `production_rollout` was added.
 
-1. **This repo only** — edit `release-multi-platform-v2.yaml`:
+1. **This repo only** — edit `release-multi-platform.yaml`:
    - Add `production_rollout` to `workflow_dispatch.inputs`
    - Pass it to the android fan-out job's `with:` block
 2. publish-android-kmp **already accepts** `production_rollout` — no change
@@ -166,7 +166,7 @@ diverged), they bump the `@v1.0.X` reference manually.
 ## Where to ask questions
 
 - **Workflow not firing as expected?** Check this repo's
-  `release-multi-platform-v2.yaml` first — the `if:` conditions on each
+  `release-multi-platform.yaml` first — the `if:` conditions on each
   fan-out job decide whether a platform runs.
 - **Secret reported missing in CI?** The error came from the publish-* repo's
   `validate-secrets` preflight. Check `V2_GUIDE.md` in this repo for the
